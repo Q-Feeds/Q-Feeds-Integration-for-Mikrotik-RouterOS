@@ -47,6 +47,11 @@ Before deploying, configure both scripts:
 - Set `:local useDynamic "no";` to write entries to disk (persistent across reboots)
 - Default is `"yes"` - recommended for frequent updates to prevent flash wear
 
+**IPv6:**
+- Set `:local useIPv6 "yes";` (default) to also fill the IPv6 address list
+- Set `:local useIPv6 "no";` to import IPv4 addresses only
+- Use the same setting in both scripts
+
 ### Step 4: Deploy to RouterOS
 1. Create a new RouterOS script named **"Malware Update - Full"** and paste the contents of `Malware Import FULL.rsc`
 2. Create a new RouterOS script named **"Malware Update - Diff"** and paste the contents of `Malware Import DIFF.rsc`
@@ -109,7 +114,7 @@ Performs a complete refresh of the malware IP blocklist:
 **Features:**
 - ✅ **Automatic Pagination**: Fetches data in pages of 4,000 IPs and stops automatically when complete
 - ✅ **Automatic Rollback**: Restores previous list if import fails
-- ✅ **IPv4 & IPv6 Support**: Handles both IP address formats (RouterOS validates addresses)
+- ✅ **IPv4 & IPv6 Support**: IPv4 addresses go to `/ip firewall address-list`, IPv6 addresses to `/ipv6 firewall address-list` (both named "Malware-List")
 - ✅ **CIDR Support**: Supports CIDR notation (e.g., `192.168.1.0/24`)
 - ✅ **Efficient API Usage**: Only makes necessary API calls, stops early when done
 
@@ -135,7 +140,7 @@ The differential update is **per API key** and **based on your license**:
 - **Run FULL first**: If you have never pulled the feed before, the diff will be empty until you run the Full Import script once.
 
 **Features:**
-- ✅ **IPv4 & IPv6 Support**: Handles both IP address formats
+- ✅ **IPv4 & IPv6 Support**: Updates both the IPv4 and the IPv6 address list from a single download
 - ✅ **CIDR Support**: Supports CIDR notation
 - ✅ **Input Validation**: Proper IP address validation
 
@@ -296,10 +301,20 @@ The scripts include a configurable `useDynamic` variable that controls how addre
 :local useDynamic "yes";  # Set to "yes" (RAM) or "no" (disk)
 ```
 
+### IPv6
+
+With `useIPv6 "yes"` (the default) the scripts fill two address lists, both named **"Malware-List"**: `/ip firewall address-list` for IPv4 and `/ipv6 firewall address-list` for IPv6. RouterOS keeps the two apart, so an IPv6 list only blocks traffic once an IPv6 firewall rule uses it, for example:
+
+```routeros
+/ipv6 firewall raw add chain=prerouting src-address-list=Malware-List action=drop comment="Q-Feeds malware IPs"
+```
+
+Set `useIPv6 "no"` in both scripts if your network has no IPv6; the scripts then download IPv4 addresses only.
+
 ### Customizing the List Name
 
 If you want to use a different list name, update the following in both scripts:
-- Replace `list="Malware-List"` with your desired list name
+- Replace `list="Malware-List"` with your desired list name (this covers the IPv4 and the IPv6 list)
 
 ---
 
