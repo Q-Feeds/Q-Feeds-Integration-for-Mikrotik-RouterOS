@@ -166,6 +166,7 @@ The scripts include several security and reliability features:
 - ✅ **Automatic Rollback**: Restores previous list if import fails (prevents loss of protection)
 - ✅ **Flash Wear Protection**: Optional RAM-only storage prevents flash degradation
 - ✅ **Error Handling**: Comprehensive error handling with logging
+- ✅ **Logging Stays On**: The scripts never switch off system logging. They log a short summary per run instead of every IP; if the address-list changes RouterOS logs itself clutter your log, route them to a separate memory buffer under System > Logging
 - ✅ **Efficient Pagination**: Automatically fetches data in optimal page sizes and stops when complete
 
 ---
