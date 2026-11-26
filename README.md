@@ -61,6 +61,9 @@ Create two schedulers in RouterOS:
 
 > **Note:** The full import script automatically manages the differential scheduler's state to prevent conflicts.
 
+### Updating from an older version
+Older versions of these scripts put the API token in the URL (`...&api_token=...`). That still works, but the token then shows up in web server and proxy logs. Replace both scripts with the current versions and enter your token again; your schedulers and the Malware-List stay as they are.
+
 ### Step 6: Run
 The scripts will run automatically according to your scheduler settings. You can also run them manually from the RouterOS terminal or Winbox.
 
@@ -157,6 +160,7 @@ This ensures:
 
 The scripts include several security and reliability features:
 
+- ✅ **Token Kept Out of URLs**: The API token is sent in an `Authorization` header, never in the URL, so it does not end up in web server or proxy logs
 - ✅ **Address Validation**: RouterOS validates all IP addresses when adding them (invalid addresses are automatically skipped)
 - ✅ **CIDR Support**: Handles both plain IPs and CIDR notation (e.g., `192.168.1.0/24`)
 - ✅ **Automatic Rollback**: Restores previous list if import fails (prevents loss of protection)
