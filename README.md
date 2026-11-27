@@ -99,21 +99,21 @@ Performs a complete refresh of the malware IP blocklist:
 ```
 ┌──────────────────────────────────────────┐
 │  1. Disable Differential Scheduler       │
-│  2. Rename Existing Entries              │
-│  3. Download Pages Automatically         │
+│  2. Download Pages Automatically         │
 │     (4,000 IPs per page, stops when      │
 │      no more data available)             │
-│  4. Import All IPs to "Malware-List"     │
-│  5. Validate Import Success              │
-│  6. Remove Old Entries (if successful)   │
-│  7. Rollback on Failure (if needed)      │
-│  8. Re-enable Differential Scheduler     │
+│  3. Add New IPs to "Malware-List"        │
+│     (listed IPs are left untouched)      │
+│  4. Remove IPs No Longer Listed          │
+│     (only after a complete download)     │
+│  5. Re-enable Differential Scheduler     │
 └──────────────────────────────────────────┘
 ```
 
 **Features:**
 - ✅ **Automatic Pagination**: Fetches data in pages of 4,000 IPs and stops automatically when complete
-- ✅ **Automatic Rollback**: Restores previous list if import fails
+- ✅ **Always Protected**: The current list stays in place during the update; after a failed or partial download nothing is removed
+- ✅ **Only Real Changes**: Addresses that are already listed are not touched, so RouterOS only logs the addresses that were actually added or removed
 - ✅ **IPv4 & IPv6 Support**: IPv4 addresses go to `/ip firewall address-list`, IPv6 addresses to `/ipv6 firewall address-list` (both named "Malware-List")
 - ✅ **CIDR Support**: Supports CIDR notation (e.g., `192.168.1.0/24`)
 - ✅ **Efficient API Usage**: Only makes necessary API calls, stops early when done
@@ -168,10 +168,10 @@ The scripts include several security and reliability features:
 - ✅ **Token Kept Out of URLs**: The API token is sent in an `Authorization` header, never in the URL, so it does not end up in web server or proxy logs
 - ✅ **Address Validation**: RouterOS validates all IP addresses when adding them (invalid addresses are automatically skipped)
 - ✅ **CIDR Support**: Handles both plain IPs and CIDR notation (e.g., `192.168.1.0/24`)
-- ✅ **Automatic Rollback**: Restores previous list if import fails (prevents loss of protection)
+- ✅ **No Gap in Protection**: The full import updates the list in place and only removes entries after a complete download
 - ✅ **Flash Wear Protection**: Optional RAM-only storage prevents flash degradation
 - ✅ **Error Handling**: Comprehensive error handling with logging
-- ✅ **Logging Stays On**: The scripts never switch off system logging. They log a short summary per run instead of every IP; if the address-list changes RouterOS logs itself clutter your log, route them to a separate memory buffer under System > Logging
+- ✅ **Logging Stays On**: The scripts never switch off system logging. They log a short summary per run instead of every IP. RouterOS itself logs each address-list change; the full import only changes the addresses that were added or removed since the last run. To keep those lines out of your main log, route them to a separate memory buffer under System > Logging
 - ✅ **Efficient Pagination**: Automatically fetches data in optimal page sizes and stops when complete
 
 ---
@@ -347,11 +347,10 @@ Check logs to monitor script execution:
 - Check internet connectivity
 - Verify Q-Feeds API is accessible: `https://api.qfeeds.com`
 - Review RouterOS logs for specific errors: `/log print where topics~"info" and message~"Malware"`
-- Check if rollback occurred (indicates import failure)
+- Look for "Download incomplete": the full import then keeps the current list as it is
 
-**Rollback occurred?**
-- The script automatically restores the previous list if import fails
-- Check logs for rollback messages: `/log print where message~"rollback"`
+**"Download incomplete - kept the current Malware-List as it is"?**
+- The download failed or stopped early, so no entries were removed and the previous list keeps protecting
 - Verify API connectivity and token validity
 - Ensure sufficient memory/resources available
 
@@ -359,6 +358,7 @@ Check logs to monitor script execution:
 - If using `useDynamic="yes"` (default), entries are RAM-only and lost on reboot
 - This is normal - entries will be repopulated when schedulers run
 - To persist across reboots, set `useDynamic="no"` (not recommended for frequent updates)
+- After changing `useDynamic`, clear the Malware-List once (`/ip firewall address-list remove [find list="Malware-List"]`, and the same under `/ipv6`) and run the full import: addresses that are already listed keep the type they were added with
 
 **Differential updates always empty?**
 - Run the Full Import script first. The diff only returns changes *since your last pull*; if you have never pulled before, there is no baseline to diff against
