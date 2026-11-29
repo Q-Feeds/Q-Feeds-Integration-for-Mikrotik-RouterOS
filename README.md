@@ -309,7 +309,7 @@ With `useIPv6 "yes"` (the default) the scripts fill two address lists, both name
 /ipv6 firewall raw add chain=prerouting src-address-list=Malware-List action=drop comment="Q-Feeds malware IPs"
 ```
 
-Set `useIPv6 "no"` in both scripts if your network has no IPv6; the scripts then download IPv4 addresses only.
+Set `useIPv6 "no"` in both scripts if your network has no IPv6; the scripts then download IPv4 addresses only. If IPv6 is disabled on the router itself (`/ipv6 settings set disable-ipv6=yes`), the scripts detect this and handle IPv4 only, whatever `useIPv6` says.
 
 ### Customizing the List Name
 
